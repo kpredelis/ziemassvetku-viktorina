@@ -562,21 +562,26 @@ function buildSongs(){
  songs.wish={bpm:150,len:ww.len,ev:[...ww.ev,...wb,...perc(ww.len,1,'jingle',.05)]};
  // original "thinking" loop: Am F C G arpeggios
  const th=[];[[57,3],[53,4],[48,4],[55,4]].forEach(([r,third],ci)=>{[0,third,7,12,7,third,7,12].forEach((iv,k)=>th.push({b:ci*4+k*.5,ins:'pluck',m:r+12+iv,d:.5,v:.07}));th.push({b:ci*4,ins:'bass',m:r-12,d:2,v:.14});th.push({b:ci*4+2,ins:'bass',m:r-12,d:2,v:.11})});
- songs.think={bpm:132,len:16,ev:[...th,...perc(16,.5,'jingle',.04),...perc(16,1,'kick',.18)]};
+ songs.thinkSynth={bpm:132,len:16,ev:[...th,...perc(16,.5,'jingle',.04),...perc(16,1,'kick',.18)]};
  return songs}
 let SONGS=null;
 const FILES={join:{src:'assets/pieslegsanas.mp3',loop:true,vol:.85},award:{src:'assets/apbalvosana.mp3',loop:false,vol:1}};const AEL={};
 function audioEl(n){if(!AEL[n]){const a=new Audio(FILES[n].src);a.preload='auto';a.loop=FILES[n].loop;AEL[n]=a}return AEL[n]}
-function preloadAudio(){for(const n in FILES)try{audioEl(n).load()}catch{}}
+const LOOPS={think:{src:'assets/kamanu-zvani.mp3',start:.5,len:5.701021,vol:.7}};const LBUF={};
+function loopBuf(n){if(!LBUF[n])LBUF[n]=fetch(LOOPS[n].src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>ac().decodeAudioData(b,ok,no)));LBUF[n].catch(()=>{});return LBUF[n]}
+function preloadAudio(){for(const n in FILES)try{audioEl(n).load()}catch{}for(const n in LOOPS)loopBuf(n)}
 function playMusic(name,onEnd){
  if(!musicOn)name=null;if(MU.name===name)return;stopMusic();if(!name)return;
+ if(LOOPS[name]){const L=LOOPS[name],c=ac(),g=c.createGain();MU.name=name;MU.out=g;g.gain.setValueAtTime(.0001,c.currentTime);g.connect(c.destination);
+  loopBuf(name).then(buf=>{if(MU.out!==g)return;const src=c.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=L.start;src.loopEnd=L.start+L.len;src.connect(g);const t=c.currentTime+.02;src.start(t,L.start);g.gain.exponentialRampToValueAtTime(L.vol,t+.15);MU.src=src})
+   .catch(()=>{if(MU.out===g){g.disconnect();MU.out=null;MU.name=null;playMusic(name+'Synth')}});return}
  if(FILES[name]){const a=audioEl(name);MU.name=name;MU.el=a;clearInterval(a._f);a.volume=FILES[name].vol;a.currentTime=0;a.onended=()=>{if(MU.el===a){MU.name=null;MU.el=null;onEnd&&onEnd()}};a.play().catch(()=>{if(MU.el===a){MU.name=null;MU.el=null}});return}
  try{const c=ac();SONGS=SONGS||buildSongs();const s=SONGS[name];MU.name=name;MU.ev=s.ev.slice().sort((a,b)=>a.b-b.b);MU.len=s.len;MU.spb=60/s.bpm;MU.i=0;MU.t0=c.currentTime+.1;
   MU.out=c.createGain();MU.out.gain.value=.9;MU.out.connect(c.destination);
   const tick=()=>{const now=c.currentTime;while(true){if(MU.i>=MU.ev.length){MU.i=0;MU.t0+=MU.len*MU.spb}const e=MU.ev[MU.i],t=MU.t0+e.b*MU.spb;if(t>now+.2)break;if(t>=now-.05)INS[e.ins](t,e.m,e.d*MU.spb,e.v,MU.out);MU.i++}};
   tick();MU.timer=setInterval(tick,40)}catch{}
 }
-function stopMusic(){if(MU.el){const a=MU.el;MU.el=null;clearInterval(a._f);a._f=setInterval(()=>{a.volume=Math.max(0,a.volume-.08);if(a.volume<=.01){clearInterval(a._f);a.pause()}},50)}clearInterval(MU.timer);if(MU.out){const o=MU.out,c=ac();o.gain.setTargetAtTime(.0001,c.currentTime,.15);setTimeout(()=>o.disconnect(),900)}MU.out=null;MU.name=null}
+function stopMusic(){if(MU.el){const a=MU.el;MU.el=null;clearInterval(a._f);a._f=setInterval(()=>{a.volume=Math.max(0,a.volume-.08);if(a.volume<=.01){clearInterval(a._f);a.pause()}},50)}clearInterval(MU.timer);if(MU.out){const o=MU.out,c=ac(),sr=MU.src;o.gain.cancelScheduledValues(c.currentTime);o.gain.setTargetAtTime(.0001,c.currentTime,.12);setTimeout(()=>{o.disconnect();try{sr&&sr.stop()}catch{}},900)}MU.src=null;MU.out=null;MU.name=null}
 function applause(){if(!soundOn)return;try{const c=ac(),o=c.createGain();o.gain.value=.5;o.connect(c.destination);const t=c.currentTime+.05;for(let i=0;i<380;i++){const s=Math.random()*4.5,v=Math.min(1,s*2)*Math.max(0,1-(s-2.5)/2);INS.clap(t+s,0,0,.06+v*.1,o)}}catch{}}
 function fanfare(){if(!soundOn)return;try{const c=ac(),o=c.createGain();o.gain.value=.8;o.connect(c.destination);const t=c.currentTime+.05;
  [[67,0,.14],[72,.16,.14],[76,.32,.14],[79,.48,.5],[76,1.0,.16],[79,1.18,1.3]].forEach(([m,s,d])=>INS.brass(t+s,m,d,.07,o));
