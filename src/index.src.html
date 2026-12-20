@@ -359,11 +359,11 @@ Gani
 Eņģeļi
 Ķeizars Augusts
 
-Kura Mērailas Kerijas dziesma kļuvusi par Ziemassvētku himnu?
-*All I Want for Christmas Is You
-Last Christmas
-Jingle Bell Rock
-Feliz Navidad`;
+Cik reizes lielāka izauga Grinča sirds stāsta beigās?
+*Trīs reizes
+Divas reizes
+Desmit reizes
+Neizauga, tā sasala`;
 const COLORS=['#d7263d','#2b6cc4','#c98a00','#2e9e5b'];
 const SHAPES=[
  '<svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,4 37,35 3,35" fill="#fff"/></svg>',
@@ -561,8 +561,11 @@ function startHost(resume){
   if(!params.has('host')){const u=new URL(location.href);u.searchParams.set('host','');history.replaceState(null,'',u)}
   let S=resume?store.get('zvq-host',null):null;
   if(!S){
-    const cfg=store.get('zvq-cfg',{dur:20,shuf:true,qshuf:false});
-    const txt=store.get('zvq-qtext',DEFAULT_Q);
+    let cfg=store.get('zvq-cfg',{dur:20,shuf:true,qshuf:true,v:2});
+    if(cfg.v!==2){cfg={...cfg,shuf:true,qshuf:true,v:2};store.set('zvq-cfg',cfg)}
+    let txt=store.get('zvq-qtext',DEFAULT_Q);
+    const OLDQ='Kura Mērailas Kerijas dziesma kļuvusi par Ziemassvētku himnu?\n*All I Want for Christmas Is You\nLast Christmas\nJingle Bell Rock\nFeliz Navidad';
+    if(txt.includes(OLDQ)){txt=txt.replace(OLDQ,DEFAULT_Q.split('\n\n').pop());store.set('zvq-qtext',txt)}
     S={room:rid(5),b:null,players:{},qs:[],qi:-1,phase:'lobby',answers:{},qStart:0,dur:cfg.dur,cfg,txt,prevRank:{}};
   }
   let cl=null,timerInt=null,lastTick=-1;preloadAudio();
@@ -722,7 +725,7 @@ function startHost(resume){
   $('qCancel').onclick=()=>dlg.close();
   $('qReset').onclick=()=>{$('qEdit').value=DEFAULT_Q;$('qErr').textContent='Sākotnējie jautājumi ielikti. Spied „Saglabāt”.'};
   $('qSave').onclick=()=>{const txt=$('qEdit').value;const {errs}=parseQuestions(txt);if(errs.length){$('qErr').textContent=errs.slice(0,3).join(' ');return}
-    S.txt=txt;S.cfg={dur:+$('sDur').value,shuf:$('sShuf').checked,qshuf:$('sQShuf').checked};store.set('zvq-qtext',txt);store.set('zvq-cfg',S.cfg);save();dlg.close();render()};
+    S.txt=txt;S.cfg={dur:+$('sDur').value,shuf:$('sShuf').checked,qshuf:$('sQShuf').checked,v:2};store.set('zvq-qtext',txt);store.set('zvq-cfg',S.cfg);save();dlg.close();render()};
 
   $('hSound').onclick=()=>{soundOn=!soundOn;store.set('zvq-sound',soundOn);$('hSound').textContent='Skaņa: '+(soundOn?'ieslēgta':'izslēgta');$('hSound').setAttribute('aria-pressed',soundOn);if(soundOn)tone(660,.1)};
   $('hSound').textContent='Skaņa: '+(soundOn?'ieslēgta':'izslēgta');
