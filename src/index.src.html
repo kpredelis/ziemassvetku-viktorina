@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ziemassvētku viktorīna</title>
+<meta name="description" content="Ziemassvētku ballītes viktorīna: jautājumi uz lielā ekrāna, atbildes telefonos.">
+<meta name="theme-color" content="#0d3527">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pine:#0d3527;--pine2:#134a37;--pine3:#1d6049;--snow:#f7f4ec;--ink:#10231b;
+  --red:#d7263d;--gold:#f2b632;--green:#2e9e5b;--blue:#2b6cc4;
+  --muted:#a9c5b8;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.16);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--pine);color:var(--snow);font:17px/1.45 "Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1,h2,h3{margin:0;line-height:1.08;font-weight:900}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 22px;font-weight:700;background:var(--snow);color:var(--ink);transition:transform .08s,filter .15s}
+button:hover{filter:brightness(1.06)}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.red{background:var(--red);color:#fff}
+button.gold{background:var(--gold);color:var(--ink)}
+button.ghost{background:transparent;color:var(--snow);box-shadow:inset 0 0 0 2px var(--line)}
+button[disabled]{opacity:.45;cursor:default}
+input,select{font-size:18px;min-height:52px;border-radius:14px;border:2px solid var(--line);background:rgba(0,0,0,.25);padding:8px 14px;width:100%}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.center{text-align:center}
+.grow{flex:1}
+.status{position:fixed;bottom:8px;left:10px;z-index:5;font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.35)}
+.status.ok::before,.status.bad::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--green)}
+.status.bad::before{background:var(--red)}
+
+/* landing */
+#landing{flex:1;display:grid;place-items:center}
+.hero{max-width:640px;width:100%;text-align:center;display:grid;gap:22px}
+.hero h1{font-size:clamp(40px,8vw,72px)}
+.hero h1 span{color:var(--gold)}
+.tree{width:min(220px,50vw);margin:0 auto}
+.joinbox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.joinbox input{text-transform:uppercase;letter-spacing:.2em;text-align:center;font-weight:800}
+
+/* host */
+#host{flex:1;display:flex;flex-direction:column;gap:18px;max-width:1500px;width:100%;margin:0 auto}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar h2{font-size:24px}
+.bar .grow{flex:1}
+.pill{background:var(--card);border-radius:99px;padding:6px 16px;font-weight:700}
+.lobby{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:900px){.lobby{grid-template-columns:minmax(0,1fr)}}
+.joincard{background:var(--snow);color:var(--ink);border-radius:28px;padding:28px;display:grid;gap:14px;justify-items:center;text-align:center}
+.joincard .qr{width:min(340px,70vw);aspect-ratio:1}
+.joincard .qr svg{width:100%;height:100%}
+.code{font-size:clamp(48px,7vw,88px);font-weight:800;letter-spacing:.12em;color:var(--red);line-height:1}
+.url{font-size:15px;word-break:break-all;color:#365a4b}
+.players h2{font-size:clamp(28px,3.4vw,44px);margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:99px;padding:6px 16px 6px 6px;font-weight:700;font-size:20px;min-height:48px;color:var(--snow)}
+.chip:hover{background:rgba(215,38,61,.35)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:17px;flex:none}
+.stage{flex:1;display:flex;flex-direction:column;gap:20px}
+.qtext{font-size:clamp(30px,4.4vw,64px);text-align:center;background:var(--snow);color:var(--ink);border-radius:24px;padding:28px 32px;line-height:1.12}
+.mid{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:24px;align-items:center}
+.timer{width:clamp(96px,11vw,150px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(40px,5vw,64px);font-weight:800;background:conic-gradient(var(--gold) var(--p,100%),rgba(255,255,255,.12) 0);position:relative}
+.timer::after{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--pine)}
+.timer b{position:relative;z-index:1}
+.count{text-align:center;font-weight:800;font-size:clamp(40px,5vw,64px);line-height:1}
+.count small{display:block;font-size:18px;color:var(--muted);font-weight:500}
+.dist{display:flex;gap:18px;align-items:flex-end;justify-content:center;height:min(260px,26vh)}
+.dist div{width:min(110px,16vw);border-radius:12px 12px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-weight:800;font-size:28px;color:#fff;min-height:44px;transition:height .6s}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.opt{display:flex;align-items:center;gap:16px;border-radius:18px;padding:18px 22px;font-size:clamp(22px,2.6vw,36px);font-weight:700;color:#fff;min-height:96px;transition:opacity .3s,transform .3s}
+.opt svg{width:44px;height:44px;flex:none}
+.opt.dim{opacity:.25}
+.opt.win{transform:scale(1.02);box-shadow:0 0 0 5px var(--snow)}
+.c0{background:var(--red)}.c1{background:var(--blue)}.c2{background:#c98a00}.c3{background:var(--green)}
+.big{flex:1;display:grid;place-items:center;text-align:center;gap:10px}
+.big h1{font-size:clamp(48px,8vw,120px)}
+.big p{font-size:clamp(22px,2.4vw,32px);margin:0}
+.board{width:min(900px,100%);margin:0 auto;display:grid;gap:12px}
+.board h1{font-size:clamp(36px,5vw,64px);text-align:center;margin-bottom:10px}
+.brow{display:grid;grid-template-columns:56px 48px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border-radius:16px;padding:10px 20px;font-size:clamp(20px,2.4vw,30px);font-weight:700}
+.brow .rk{font-weight:800;color:var(--gold)}
+.brow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .up{color:var(--gold);font-size:.7em;margin-left:8px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:end;width:min(900px,100%);margin:0 auto}
+.pod{text-align:center;display:grid;gap:8px}
+.pod .blk{border-radius:16px 16px 0 0;display:grid;place-items:center;font-size:56px;font-weight:800;color:var(--ink)}
+.pod .av{margin:0 auto;width:48px;height:48px;font-size:22px}
+.pod .nm{font-size:clamp(22px,2.6vw,34px);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .sc{color:var(--muted);font-size:20px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.hint{font-size:14px;color:var(--muted)}
+
+/* dialog */
+dialog{border:0;border-radius:22px;background:var(--snow);color:var(--ink);width:min(860px,94vw);padding:24px;max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{font-size:30px;margin-bottom:6px}
+dialog textarea{width:100%;height:46vh;border-radius:14px;border:2px solid #cfd8d2;padding:12px;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);background:#fff}
+dialog input,dialog select{border-color:#cfd8d2;background:#fff;color:var(--ink)}
+dialog button.ghost{color:var(--ink);box-shadow:inset 0 0 0 2px #cfd8d2}
+dialog .err{color:var(--red);font-weight:700;min-height:1.4em}
+dialog label{font-weight:700}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}
+.check{display:flex;gap:10px;align-items:center;min-height:52px}
+.check input{width:24px;height:24px;min-height:0}
+
+/* player */
+#player{flex:1;display:flex;flex-direction:column;max-width:560px;width:100%;margin:0 auto;gap:16px}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800}
+.pscreen{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;text-align:center}
+.pscreen h1{font-size:clamp(34px,10vw,52px)}
+.pscreen p{margin:0;font-size:19px}
+.pq{font-size:20px;font-weight:700;background:var(--card);border-radius:16px;padding:12px 16px;text-align:left}
+.pbtns{flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.pbtn{display:flex;align-items:center;gap:14px;text-align:left;border-radius:18px;padding:14px 18px;font-size:20px;color:#fff;min-height:72px;font-weight:700}
+.pbtn svg{width:34px;height:34px;flex:none}
+.pbtn.dim{opacity:.3}
+.pbar{height:8px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--gold);width:100%}
+.result{border-radius:24px;padding:28px 18px;display:grid;gap:8px}
+.result.ok{background:var(--green)}
+.result.no{background:var(--red)}
+.result.none{background:var(--card)}
+.result h1{font-size:44px}
+.result .gain{font-size:30px;font-weight:800}
+.bigrank{font-size:88px;font-weight:800;line-height:1;color:var(--gold)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#snow{display:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div id="status" class="status hidden" role="status"></div>
+<main>
+
+<!-- LANDING -->
+<section id="landing" class="hidden">
+  <div class="hero">
+    <svg class="tree" viewBox="0 0 200 220" aria-hidden="true">
+      <polygon points="100,8 106,24 123,24 109,34 114,50 100,40 86,50 91,34 77,24 94,24" fill="#f2b632"/>
+      <polygon points="100,40 150,110 50,110" fill="#2e9e5b"/>
+      <polygon points="100,70 168,160 32,160" fill="#23824a"/>
+      <polygon points="100,105 186,208 14,208" fill="#1b6b3c"/>
+      <rect x="88" y="206" width="24" height="14" fill="#7a4a24"/>
+      <circle cx="82" cy="98" r="6" fill="#d7263d"/><circle cx="122" cy="132" r="6" fill="#f7f4ec"/>
+      <circle cx="70" cy="150" r="6" fill="#2b6cc4"/><circle cx="132" cy="182" r="7" fill="#d7263d"/>
+      <circle cx="60" cy="192" r="7" fill="#f2b632"/><circle cx="104" cy="172" r="6" fill="#f2b632"/>
+    </svg>
+    <h1>Ziemassvētku <span>viktorīna</span></h1>
+    <p class="muted">Jautājumi uz lielā ekrāna, atbildes telefonos. Līdz 40 spēlētājiem.</p>
+    <form id="joinForm" class="joinbox" autocomplete="off">
+      <input id="joinCode" maxlength="5" placeholder="KODS" aria-label="Spēles kods">
+      <button class="red" type="submit">Pievienoties</button>
+    </form>
+    <div><button id="startHost" class="gold">Vadīt spēli uz lielā ekrāna</button></div>
+    <p id="resumeBox" class="hidden"><button id="resumeHost" class="ghost">Turpināt iesākto spēli</button></p>
+  </div>
+</section>
+
+<!-- HOST -->
+<section id="host" class="hidden">
+  <div class="bar">
+    <h2>Ziemassvētku viktorīna</h2>
+    <span class="pill" id="hRoom"></span>
+    <span class="pill" id="hProg"></span>
+    <span class="grow"></span>
+    <button class="ghost" id="hSound" aria-pressed="true">Skaņa: ieslēgta</button>
+    <button class="ghost" id="hFull">Pilnekrāns</button>
+  </div>
+  <div id="hView" class="stage"></div>
+  <div class="bar">
+    <span class="hint" id="hHint"></span>
+    <span class="grow"></span>
+    <div class="controls" id="hCtl"></div>
+  </div>
+</section>
+
+<!-- PLAYER -->
+<section id="player" class="hidden">
+  <div class="ptop"><span id="pName"></span><span id="pScore"></span></div>
+  <div id="pView" class="pscreen"></div>
+</section>
+</main>
+
+<dialog id="dlg">
+  <h2>Jautājumi un iestatījumi</h2>
+  <p style="margin:0 0 8px">Katrs jautājums ir atsevišķs bloks, starp blokiem tukša rinda. Pirmā rinda ir jautājums, nākamās 2–4 rindas ir atbildes. Pareizo atbildi atzīmē ar zvaigznīti <b>*</b> sākumā.</p>
+  <textarea id="qEdit" spellcheck="false" aria-label="Jautājumu teksts"></textarea>
+  <div class="set">
+    <div><label for="sDur">Laiks vienam jautājumam</label>
+      <select id="sDur"><option value="10">10 sekundes</option><option value="15">15 sekundes</option><option value="20">20 sekundes</option><option value="30">30 sekundes</option><option value="45">45 sekundes</option></select></div>
+    <label class="check"><input type="checkbox" id="sShuf"> Jaukt atbilžu secību</label>
+    <label class="check"><input type="checkbox" id="sQShuf"> Jaukt jautājumu secību</label>
+  </div>
+  <p class="err" id="qErr"></p>
+  <div class="row">
+    <button class="ghost" id="qReset">Atjaunot sākotnējos</button>
+    <span class="grow"></span>
+    <button class="ghost" id="qCancel">Atcelt</button>
+    <button class="red" id="qSave">Saglabāt</button>
+  </div>
+</dialog>
+
+<script>/*MQTT*/</script>
+<script>/*QR*/</script>
+<script>
+{
+// ---------- config ----------
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const PREFIX='zvq26/';
+const DEFAULT_Q=`Kura pilsēta lepojas ar leģendu par pirmo izrotāto Ziemassvētku egli 1510. gadā?
+*Rīga
+Tallina
+Berlīne
+Stokholma
+
+Kā sauc ziemeļbriedi ar sarkano, spīdošo degunu?
+*Rūdolfs
+Komēta
+Blicens
+Dancis
+
+Cik ziemeļbrieži kopā ar Rūdolfu velk Salaveča kamanas?
+8
+*9
+10
+12
+
+Kas ir budēļi?
+*Maskoti ķekatnieki, kas staigā no mājas uz māju
+Senlatviešu piparkūku veids
+Salmu eglītes rotājumi
+Ziemassvētku dziesmu krājums
+
+Ko latviešu tradīcijā simbolizē bluķa vilkšana un sadedzināšana?
+*Visu pagājušā gada nelaimju iznīcināšanu
+Pavasara atnākšanu
+Labu ražu nākamajā vasarā
+Mirušo senču piemiņu
+
+Kurā valstī pirmo reizi izskanēja dziesma „Klusa nakts” (Stille Nacht)?
+*Austrijā
+Vācijā
+Šveicē
+Itālijā
+
+Kurš komponists sarakstīja baletu „Riekstkodis”?
+*Pjotrs Čaikovskis
+Volfgangs Amadejs Mocarts
+Johans Sebastians Bahs
+Frederiks Šopēns
+
+Kurā valstī Ziemassvētku vakarā tradīcija ir ēst KFC vistu?
+*Japānā
+ASV
+Dienvidkorejā
+Austrālijā
+
+Kurā Somijas pilsētā atrodas „oficiālais” Salaveča ciemats?
+*Rovaniemi
+Helsinkos
+Turku
+Tamperē
+
+Kurā datumā Ziemassvētkus svin lielākā daļa pareizticīgo?
+24. decembrī
+25. decembrī
+6. janvārī
+*7. janvārī
+
+Kā sauc zēnu, kurš filmā „Viens pats mājās” cīnās ar zagļiem?
+*Kevins
+Maikls
+Bobijs
+Džonijs
+
+Kura valsts katru gadu dāvina Londonai Ziemassvētku egli Trafalgāra laukumā?
+*Norvēģija
+Zviedrija
+Somija
+Dānija
+
+Kurā valstī 1843. gadā izdeva pirmo komerciālo Ziemassvētku kartīti?
+*Anglijā
+Vācijā
+Francijā
+ASV
+
+Kuras garšvielas nosaukums ir paslēpts angļu vārdā „gingerbread”?
+*Ingvera
+Kanēļa
+Krustnagliņu
+Kardamona
+
+Kāda krāsa ir Grinčam?
+*Zaļa
+Zila
+Sarkana
+Violeta
+
+Kura no šīm ir tradicionāla ķekatnieku maska?
+*Lācis
+Pingvīns
+Pūķis
+Ķengurs
+
+Kas, saskaņā ar Bībeli, atnesa jaundzimušajam Jēzum zeltu, vīraku un mirres?
+*Austrumu gudrie
+Gani
+Eņģeļi
+Ķeizars Augusts
+
+Kura Mērailas Kerijas dziesma kļuvusi par Ziemassvētku himnu?
+*All I Want for Christmas Is You
+Last Christmas
+Jingle Bell Rock
+Feliz Navidad`;
+const COLORS=['#d7263d','#2b6cc4','#c98a00','#2e9e5b'];
+const SHAPES=[
+ '<svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,4 37,35 3,35" fill="#fff"/></svg>',
+ '<svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,3 37,20 20,37 3,20" fill="#fff"/></svg>',
+ '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#fff"/></svg>',
+ '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="30" rx="3" fill="#fff"/></svg>'];
+const SHAPE_NAMES=['trijstūris','rombs','aplis','kvadrāts'];
+const AVC=['#d7263d','#2b6cc4','#c98a00','#2e9e5b','#8e44ad','#e67e22','#16a085','#c0392b','#2980b9','#7f8c8d'];
+
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const rid=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';const r=crypto.getRandomValues(new Uint8Array(n));for(const x of r)s+=a[x%a.length];return s};
+const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const avatar=(name,id)=>`<span class="av" style="background:${AVC[hash(id||name)%AVC.length]}">${esc((name||'?').trim().charAt(0).toUpperCase())}</span>`;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const params=new URLSearchParams(location.search);
+const statusEl=$('status');
+function setStatus(ok,txt){statusEl.classList.remove('hidden');statusEl.className='status '+(ok?'ok':'bad');statusEl.textContent=txt}
+
+function parseQuestions(txt){
+  const blocks=txt.replace(/\r/g,'').split(/\n\s*\n/).map(b=>b.split('\n').map(l=>l.trim()).filter(Boolean)).filter(b=>b.length);
+  const out=[],errs=[];
+  blocks.forEach((b,i)=>{
+    const q=b[0],opts=b.slice(1);
+    const c=opts.findIndex(o=>o.startsWith('*'));
+    const marks=opts.filter(o=>o.startsWith('*')).length;
+    if(opts.length<2||opts.length>4)errs.push(`${i+1}. jautājumam jābūt 2–4 atbildēm (ir ${opts.length}).`);
+    else if(marks!==1)errs.push(`${i+1}. jautājumam ar * jāatzīmē tieši viena pareizā atbilde.`);
+    else out.push({q,o:opts.map(o=>o.replace(/^\*\s*/,'')),c});
+  });
+  if(!out.length&&!errs.length)errs.push('Nav neviena jautājuma.');
+  return {qs:out,errs};
+}
+
+// ---------- audio ----------
+let actx=null,soundOn=store.get('zvq-sound',true);
+function tone(f,d=.15,type='sine',v=.15,delay=0){
+  if(!soundOn)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  const t=actx.currentTime+delay,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d)}catch{}
+}
+const sfx={tick:()=>tone(880,.06,'square',.05),start:()=>[523,659,784].forEach((f,i)=>tone(f,.2,'triangle',.15,i*.09)),
+ reveal:()=>[784,988,1319].forEach((f,i)=>tone(f,.35,'sine',.15,i*.12)),
+ end:()=>[523,523,523,659,784,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.14,i*.16)),
+ join:()=>tone(1175,.12,'sine',.08)};
+
+// ---------- snow ----------
+(()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('snow'),x=c.getContext('2d');let fl=[],W,H;
+ const rs=()=>{W=c.width=innerWidth;H=c.height=innerHeight;fl=Array.from({length:Math.min(90,Math.round(W/16))},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.6,s:.3+Math.random()*.9,d:Math.random()*6}))};
+ rs();addEventListener('resize',rs);
+ (function f(){x.clearRect(0,0,W,H);x.fillStyle='rgba(255,255,255,.75)';for(const p of fl){p.y+=p.s;p.d+=.01;p.x+=Math.sin(p.d)*.4;if(p.y>H){p.y=-5;p.x=Math.random()*W}x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}requestAnimationFrame(f)})();})();
+
+// ---------- connection ----------
+function connect(bIdx,onConnect,onMsg){
+  const url=params.get('broker')||BROKERS[bIdx]||BROKERS[0];
+  const cl=mqtt.connect(url,{clientId:'zvq_'+rid(10),clean:true,reconnectPeriod:2000,connectTimeout:8000,keepalive:20});
+  cl.on('connect',()=>{setStatus(true,'Savienots');onConnect(cl)});
+  cl.on('reconnect',()=>setStatus(false,'Atjauno savienojumu…'));
+  cl.on('offline',()=>setStatus(false,'Nav savienojuma'));
+  cl.on('error',()=>setStatus(false,'Savienojuma kļūda'));
+  cl.on('message',(t,m)=>{let d;try{d=JSON.parse(m.toString())}catch{return}onMsg(t,d)});
+  return cl;
+}
+function firstBroker(cb){
+  // try brokers in order, use the first that connects
+  if(params.get('broker'))return cb(0);
+  let i=0;const tryOne=()=>{if(i>=BROKERS.length){setStatus(false,'Neizdevās savienoties. Pārbaudi internetu.');i=0;setTimeout(tryOne,3000);return}
+    const c=mqtt.connect(BROKERS[i],{clientId:'zvqp_'+rid(8),connectTimeout:6000,reconnectPeriod:0});
+    let done=false;const fin=ok=>{if(done)return;done=true;c.end(true);if(ok)cb(i);else{i++;tryOne()}};
+    c.on('connect',()=>fin(true));c.on('error',()=>fin(false));c.on('close',()=>fin(false));setTimeout(()=>fin(false),6500)};
+  setStatus(false,'Savienojas…');tryOne();
+}
+
+// ================= HOST =================
+function startHost(resume){
+  $('landing').classList.add('hidden');$('host').classList.remove('hidden');
+  if(!params.has('host')){const u=new URL(location.href);u.searchParams.set('host','');history.replaceState(null,'',u)}
+  let S=resume?store.get('zvq-host',null):null;
+  if(!S){
+    const cfg=store.get('zvq-cfg',{dur:20,shuf:true,qshuf:false});
+    const txt=store.get('zvq-qtext',DEFAULT_Q);
+    S={room:rid(5),b:null,players:{},qs:[],qi:-1,phase:'lobby',answers:{},qStart:0,dur:cfg.dur,cfg,txt,prevRank:{}};
+  }
+  let cl=null,timerInt=null,lastTick=-1;
+  const save=()=>store.set('zvq-host',S);
+  const joinUrl=()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('r',S.room);u.searchParams.set('b',S.b);if(params.get('broker'))u.searchParams.set('broker',params.get('broker'));return u.toString()};
+  const T=s=>PREFIX+S.room+'/'+s;
+  const plist=()=>Object.entries(S.players).map(([id,p])=>({id,...p})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'lv'));
+  const curQ=()=>S.qs[S.qi];
+
+  function publish(){
+    if(!cl||!cl.connected)return;
+    const q=curQ();const pl=plist();
+    const st={t:S.phase,n:S.qi+1,N:S.qs.length,p:pl.map(p=>[p.id,p.name,p.score])};
+    if(q&&(S.phase==='question'||S.phase==='reveal'||S.phase==='ready')){st.q=q.q;st.k=q.o.length}
+    if(q&&(S.phase==='question'||S.phase==='reveal'))st.o=q.o;
+    if(S.phase==='question'){st.d=S.dur;st.l=Math.max(0,S.qStart+S.dur*1000-Date.now());st.a=Object.keys(S.answers)}
+    if(S.phase==='reveal'){st.c=q.c;st.r={};for(const [id,a] of Object.entries(S.answers))st.r[id]=[a.ok?1:0,a.gain,a.c];}
+    cl.publish(T('s'),JSON.stringify(st),{qos:1,retain:true});
+  }
+  function onMsg(t,d){
+    if(t===T('j')){
+      if(!d||typeof d.id!=='string'||d.id.length>40)return;
+      const name=String(d.name||'').trim().slice(0,18);if(!name)return;
+      const isNew=!S.players[d.id];
+      if(isNew&&Object.keys(S.players).length>=60)return;
+      S.players[d.id]={name,score:S.players[d.id]?.score||0,streak:S.players[d.id]?.streak||0};
+      if(isNew)sfx.join();
+      save();render();publish();
+    }else if(t===T('a')){
+      if(S.phase!=='question'||!d||!S.players[d.id]||d.n!==S.qi+1||S.answers[d.id])return;
+      const c=d.c|0,q=curQ();if(c<0||c>=q.o.length)return;
+      const ms=Math.max(0,Date.now()-S.qStart);
+      S.answers[d.id]={c,ms};save();
+      if(Object.keys(S.answers).length>=Object.keys(S.players).length)toReveal();
+      else{render();publish()}
+    }
+  }
+  function begin(){
+    S.prevRank={};S.qi=-1;for(const p of Object.values(S.players)){p.score=0;p.streak=0}
+    const {qs}=parseQuestions(S.txt);
+    S.qs=(S.cfg.qshuf?shuffle(qs):qs).map(q=>{if(!S.cfg.shuf)return q;const idx=shuffle(q.o.map((_,i)=>i));return {q:q.q,o:idx.map(i=>q.o[i]),c:idx.indexOf(q.c)}});
+    S.dur=S.cfg.dur;sfx.start();next();
+  }
+  function next(){
+    if(S.phase==='question')return toReveal();
+    if(S.phase==='reveal')return toBoard();
+    if(S.qi+1>=S.qs.length){S.phase='end';save();render();publish();sfx.end();return}
+    S.qi++;S.answers={};S.phase='ready';save();render();publish();
+    clearTimeout(timerInt);timerInt=setTimeout(toQuestion,3200);
+  }
+  function toQuestion(){clearTimeout(timerInt);if(S.phase!=='ready')return;S.phase='question';S.qStart=Date.now();lastTick=-1;save();render();publish();loop()}
+  function loop(){
+    clearTimeout(timerInt);if(S.phase!=='question')return;
+    const left=S.qStart+S.dur*1000-Date.now();
+    if(left<=0)return toReveal();
+    const s=Math.ceil(left/1000);if(s!==lastTick){lastTick=s;if(s<=5)sfx.tick()}
+    const tm=document.querySelector('.timer');if(tm){tm.style.setProperty('--p',(left/(S.dur*10))+'%');tm.querySelector('b').textContent=s}
+    timerInt=setTimeout(loop,100);
+  }
+  function toReveal(){
+    clearTimeout(timerInt);if(S.phase!=='question')return;
+    const q=curQ();S.prevRank={};plist().forEach((p,i)=>S.prevRank[p.id]=i);
+    for(const [id,p] of Object.entries(S.players)){
+      const a=S.answers[id];
+      if(a&&a.c===q.c){p.streak=(p.streak||0)+1;const g=Math.round(500+500*(1-Math.min(a.ms,S.dur*1000)/(S.dur*1000)))+Math.min(p.streak-1,5)*50;a.ok=true;a.gain=g;p.score+=g}
+      else{p.streak=0;if(a){a.ok=false;a.gain=0}}
+    }
+    S.phase='reveal';save();render();publish();sfx.reveal();
+  }
+  function toBoard(){S.phase='board';save();render();publish()}
+  function kick(id){if(S.phase!=='lobby'&&!confirmKick(id))return;delete S.players[id];delete S.answers[id];save();render();publish()}
+  function confirmKick(){return true}
+
+  // ---------- views ----------
+  function render(){
+    $('hRoom').textContent='Kods: '+S.room;
+    $('hProg').textContent=S.qi>=0&&S.phase!=='lobby'?`Jautājums ${Math.min(S.qi+1,S.qs.length)} no ${S.qs.length}`:`${Object.keys(S.players).length} spēlētāji`;
+    const v=$('hView'),ctl=$('hCtl'),hint=$('hHint');
+    const pl=plist(),q=curQ();
+    let h='',c='',hi='';
+    if(S.phase==='lobby'){
+      const nq=parseQuestions(S.txt).qs.length;
+      h=`<div class="lobby">
+        <div class="joincard">
+          <h3 style="font-size:28px">Noskenē un pievienojies</h3>
+          <div class="qr" id="qr"></div>
+          <div>vai atver saiti un ievadi kodu</div>
+          <div class="code">${esc(S.room)}</div>
+          <div class="url">${esc(joinUrl())}</div>
+        </div>
+        <div class="players">
+          <h2>${pl.length?`Pievienojušies: ${pl.length}`:'Gaidām spēlētājus…'}</h2>
+          <div class="chips">${pl.map(p=>`<button class="chip" data-kick="${esc(p.id)}" title="Noņemt spēlētāju">${avatar(p.name,p.id)}${esc(p.name)}</button>`).join('')}</div>
+          <p class="muted" style="margin-top:18px">${nq} jautājumi · ${S.cfg.dur} sekundes katram · ātrāka pareiza atbilde dod vairāk punktu</p>
+        </div></div>`;
+      c=`<button class="ghost" id="bEdit">Jautājumi un iestatījumi</button><button class="red" id="bStart" ${pl.length&&nq?'':'disabled'}>Sākt spēli</button>`;
+      hi='Uzklikšķini uz vārda, lai noņemtu spēlētāju.';
+    }else if(S.phase==='ready'){
+      h=`<div class="big"><div><p class="muted">Jautājums ${S.qi+1} no ${S.qs.length}</p><h1>Gatavi?</h1><p>${esc(q.q)}</p></div></div>`;
+      c=`<button class="ghost" id="bNext">Rādīt atbildes uzreiz</button>`;
+    }else if(S.phase==='question'||S.phase==='reveal'){
+      const rev=S.phase==='reveal';const cnt=q.o.map((_,i)=>Object.values(S.answers).filter(a=>a.c===i).length);const mx=Math.max(1,...cnt);
+      const answered=Object.keys(S.answers).length;
+      h=`<div class="qtext">${esc(q.q)}</div>
+        <div class="mid">
+          ${rev?`<div class="count">${cnt[q.c]}<small>pareizi</small></div>`:`<div class="timer" style="--p:100%"><b>${S.dur}</b></div>`}
+          ${rev?`<div class="dist">${cnt.map((n,i)=>`<div class="c${i}" style="height:${Math.max(18,n/mx*100)}%;${i===q.c?'':'opacity:.4'}">${n}</div>`).join('')}</div>`:`<div class="big"><p class="muted">Atbildi savā telefonā</p></div>`}
+          <div class="count">${answered}<small>no ${pl.length} atbildēja</small></div>
+        </div>
+        <div class="opts">${q.o.map((o,i)=>`<div class="opt c${i} ${rev?(i===q.c?'win':'dim'):''}">${SHAPES[i]}<span>${esc(o)}</span></div>`).join('')}</div>`;
+      c=rev?`<button class="red" id="bNext">Rezultāti</button>`:`<button class="ghost" id="bNext">Beigt laiku</button>`;
+      hi=rev?'':'Laiks beidzas automātiski, vai tiklīdz visi atbildējuši.';
+    }else if(S.phase==='board'){
+      const last=S.qi+1>=S.qs.length;
+      h=`<div class="board"><h1>${last?'Pirms lielā fināla':'Kopvērtējums'}</h1>${pl.slice(0,6).map((p,i)=>{const up=(S.prevRank[p.id]??i)-i;const g=S.answers[p.id]?.gain||0;
+        return `<div class="brow"><span class="rk">${i+1}.</span>${avatar(p.name,p.id)}<span class="nm">${esc(p.name)}${up>0?`<span class="up">▲ ${up}</span>`:''}</span><span>${p.score}${g?` <small class="muted">+${g}</small>`:''}</span></div>`}).join('')}
+        ${pl.length>6?`<p class="muted center">un vēl ${pl.length-6} spēlētāji</p>`:''}</div>`;
+      c=`<button class="red" id="bNext">${last?'Paziņot uzvarētājus':'Nākamais jautājums'}</button>`;
+    }else if(S.phase==='end'){
+      const top=[pl[1],pl[0],pl[2]];const hts=[150,210,110];const cols=['#cfd8dc','#f2b632','#d9925b'];const pl_=['2','1','3'];
+      h=`<div class="big" style="align-content:center"><h1 style="margin-bottom:24px">Uzvarētāji</h1>
+        <div class="podium">${top.map((p,i)=>p?`<div class="pod"><div>${avatar(p.name,p.id)}</div><div class="nm">${esc(p.name)}</div><div class="sc">${p.score} punkti</div><div class="blk" style="height:${hts[i]}px;background:${cols[i]}">${pl_[i]}</div></div>`:'<div></div>').join('')}</div>
+        ${pl.length>3?`<p class="muted" style="margin-top:20px">${pl.slice(3,10).map((p,i)=>`${i+4}. ${esc(p.name)} (${p.score})`).join(' · ')}</p>`:''}
+        <p style="margin-top:8px">Priecīgus Ziemassvētkus!</p></div>`;
+      c=`<button class="ghost" id="bAgain">Spēlēt vēlreiz ar tiem pašiem</button><button class="red" id="bNew">Jauna spēle</button>`;
+    }
+    v.innerHTML=h;ctl.innerHTML=c;hint.textContent=hi;
+    if(S.phase==='lobby'){try{const qr=qrcode(0,'M');qr.addData(joinUrl());qr.make();$('qr').innerHTML=qr.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){}}
+    $('bStart')?.addEventListener('click',begin);
+    $('bNext')?.addEventListener('click',()=>S.phase==='ready'?toQuestion():next());
+    $('bEdit')?.addEventListener('click',openEditor);
+    $('bAgain')?.addEventListener('click',()=>{S.phase='lobby';save();render();publish()});
+    $('bNew')?.addEventListener('click',()=>{if(cl){cl.publish(T('s'),'',{retain:true,qos:1});cl.end()}store.del('zvq-host');location.href=location.pathname+'?host'});
+    v.querySelectorAll('[data-kick]').forEach(b=>b.addEventListener('click',()=>kick(b.dataset.kick)));
+    if(S.phase==='question')loop();
+  }
+  addEventListener('keydown',e=>{if(e.target.closest('dialog,input,textarea'))return;if(e.key===' '||e.key==='Enter'||e.key==='ArrowRight'){const b=$('bNext')||$('bStart');if(b&&!b.disabled){e.preventDefault();b.click()}}});
+
+  // ---------- editor ----------
+  const dlg=$('dlg');
+  function openEditor(){$('qEdit').value=S.txt;$('sDur').value=S.cfg.dur;$('sShuf').checked=S.cfg.shuf;$('sQShuf').checked=S.cfg.qshuf;$('qErr').textContent='';dlg.showModal()}
+  $('qCancel').onclick=()=>dlg.close();
+  $('qReset').onclick=()=>{$('qEdit').value=DEFAULT_Q;$('qErr').textContent='Sākotnējie jautājumi ielikti. Spied „Saglabāt”.'};
+  $('qSave').onclick=()=>{const txt=$('qEdit').value;const {errs}=parseQuestions(txt);if(errs.length){$('qErr').textContent=errs.slice(0,3).join(' ');return}
+    S.txt=txt;S.cfg={dur:+$('sDur').value,shuf:$('sShuf').checked,qshuf:$('sQShuf').checked};store.set('zvq-qtext',txt);store.set('zvq-cfg',S.cfg);save();dlg.close();render()};
+
+  $('hSound').onclick=()=>{soundOn=!soundOn;store.set('zvq-sound',soundOn);$('hSound').textContent='Skaņa: '+(soundOn?'ieslēgta':'izslēgta');$('hSound').setAttribute('aria-pressed',soundOn);if(soundOn)tone(660,.1)};
+  $('hSound').textContent='Skaņa: '+(soundOn?'ieslēgta':'izslēgta');
+  $('hFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch{}};
+
+  const go=b=>{S.b=b;save();cl=connect(b,c=>{c.subscribe([T('j'),T('a')],{qos:1},()=>publish())},onMsg);render()};
+  if(S.b==null)firstBroker(go);else go(S.b);
+  render();
+  if(S.phase==='ready')timerInt=setTimeout(toQuestion,1500);
+  setInterval(()=>{if(S.phase==='question'||S.phase==='lobby')publish()},4000);
+}
+
+// ================= PLAYER =================
+function startPlayer(room,b){
+  $('landing').classList.add('hidden');$('player').classList.remove('hidden');
+  room=room.toUpperCase();
+  const idKey='zvq-id-'+room;let id=store.get(idKey,null);if(!id){id=rid(12);store.set(idKey,id)}
+  let name=store.get('zvq-name-'+room,'')||'';let joined=false;
+  let st=null,cl=null,sent=null,lastJoin=0,recvAt=0,barInt=null;
+  const T=s=>PREFIX+room+'/'+s;
+  const v=$('pView');
+  function sendJoin(){if(!cl||!cl.connected||!name)return;lastJoin=Date.now();cl.publish(T('j'),JSON.stringify({id,name}),{qos:1})}
+  function me(){return st?.p?.findIndex(p=>p[0]===id)??-1}
+  function top(){const i=me();$('pName').textContent=name||'';$('pScore').textContent=i>=0?`${st.p[i][2]} punkti`:''}
+  function render(){
+    top();clearInterval(barInt);
+    if(!name){
+      if($('nf'))return;
+      v.innerHTML=`<h1>Sveiks!</h1><p class="muted">Spēles kods <b>${esc(room)}</b></p>
+        <form id="nf" class="row" autocomplete="off" style="flex-direction:column;align-items:stretch">
+        <label for="nm" style="text-align:left;font-weight:700">Tavs vārds vai iesauka</label>
+        <input id="nm" maxlength="18" required placeholder="Piemēram, Rūdolfs" enterkeyhint="go">
+        <button class="red" type="submit">Pievienoties spēlei</button></form>`;
+      $('nf').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return;name=n.slice(0,18);store.set('zvq-name-'+room,name);sendJoin();render()};
+      setTimeout(()=>$('nm')?.focus(),50);return;
+    }
+    if(!st){v.innerHTML=`<h1>Savienojas…</h1><p class="muted">Gaidām spēles vadītāju. Pārbaudi, vai kods <b>${esc(room)}</b> ir pareizs.</p>`;return}
+    const i=me();
+    if(i<0){v.innerHTML=`<h1>Pievienojamies…</h1><p class="muted">Mirklīti.</p>`;if(Date.now()-lastJoin>2500)sendJoin();return}
+    const pts=st.p[i][2],rank=i+1,total=st.p.length;
+    if(st.t==='lobby'){v.innerHTML=`<h1>Tu esi iekšā!</h1><p>Skaties uz lielo ekrānu. Spēle drīz sāksies.</p><p class="muted">Pievienojušies: ${total}</p><p><button class="ghost" id="ren">Mainīt vārdu</button></p>`;
+      $('ren').onclick=()=>{name='';store.set('zvq-name-'+room,'');render()};return}
+    if(st.t==='ready'){v.innerHTML=`<p class="muted">Jautājums ${st.n} no ${st.N}</p><h1>Gatavojies!</h1><p>${esc(st.q)}</p>`;return}
+    if(st.t==='question'){
+      const mine=sent&&sent.n===st.n?sent.c:null;const acked=(st.a||[]).includes(id);
+      if(mine!=null||acked){v.innerHTML=`<h1>Atbilde nosūtīta</h1><p class="muted">${acked?'Saņemta. Gaidām pārējos…':'Sūta…'}</p>${mine!=null?`<div class="pbtn c${mine}" style="justify-content:center">${SHAPES[mine]}<span>${esc(st.o[mine])}</span></div>`:''}`;
+        if(!acked&&mine!=null)setTimeout(()=>{if(st?.t==='question'&&!(st.a||[]).includes(id)&&sent?.n===st.n)publishAnswer(sent.c)},1500);return}
+      v.innerHTML=`<div class="pbar"><i id="pb"></i></div><div class="pq">${esc(st.q)}</div>
+        <div class="pbtns">${st.o.map((o,k)=>`<button class="pbtn c${k}" data-c="${k}" aria-label="${SHAPE_NAMES[k]}: ${esc(o)}">${SHAPES[k]}<span>${esc(o)}</span></button>`).join('')}</div>`;
+      v.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;sent={n:st.n,c};try{navigator.vibrate?.(40)}catch{}publishAnswer(c);render()});
+      const end=recvAt+(st.l||0),dur=(st.d||20)*1000;const pb=$('pb');
+      const tick=()=>{const l=Math.max(0,end-Date.now());if(pb)pb.style.width=(l/dur*100)+'%'};tick();barInt=setInterval(tick,200);return}
+    if(st.t==='reveal'){
+      const r=st.r?.[id];const ok=r&&r[0];
+      v.innerHTML=`<div class="result ${r?(ok?'ok':'no'):'none'}"><h1>${r?(ok?'Pareizi!':'Nepareizi'):'Laiks beidzās'}</h1>
+        ${ok?`<div class="gain">+${r[1]}</div>`:''}<p>Pareizā atbilde: <b>${esc(st.o?.[st.c])}</b></p></div>
+        <p>Tu esi <b>${rank}.</b> vietā no ${total}</p>`;return}
+    if(st.t==='board'){v.innerHTML=`<p class="muted">Tava vieta</p><div class="bigrank">${rank}.</div><p>${pts} punkti</p>${i===0?'<p>Tu esi līderis!</p>':st.p[i-1][2]>pts?`<p class="muted">Līdz ${i}. vietai: ${st.p[i-1][2]-pts} punkti</p>`:''}`;return}
+    if(st.t==='end'){v.innerHTML=`<p class="muted">Spēle beigusies</p><div class="bigrank">${rank}.</div><h1>${rank===1?'Uzvarētājs!':rank<=3?'Uz pjedestāla!':'Paldies par spēli!'}</h1><p>${pts} punkti</p><p>Priecīgus Ziemassvētkus!</p>`;return}
+  }
+  function publishAnswer(c){if(cl&&cl.connected)cl.publish(T('a'),JSON.stringify({id,n:st.n,c}),{qos:1})}
+  cl=connect(b,c=>{c.subscribe(T('s'),{qos:1});sendJoin()},(t,d)=>{if(t!==T('s'))return;if(!d||!d.t){st=null;render();return}
+    const prevT=st?.t,prevN=st?.n;st=d;recvAt=Date.now();
+    if(st.t==='question'&&(prevT!=='question'||prevN!==st.n)&&sent?.n!==st.n)sent=null;
+    if(!(prevT==='question'&&st.t==='question'&&prevN===st.n&&!sent))render();
+    else{top();}
+  });
+  render();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cl&&!cl.connected)cl.reconnect()});
+}
+
+// ================= ROUTER =================
+const r=params.get('r');
+if(r)startPlayer(r,+(params.get('b')||0));
+else if(params.has('host'))startHost(!!store.get('zvq-host',null));
+else{
+  $('landing').classList.remove('hidden');
+  if(store.get('zvq-host',null))$('resumeBox').classList.remove('hidden');
+  $('startHost').onclick=()=>{store.del('zvq-host');startHost(false)};
+  $('resumeHost').onclick=()=>startHost(true);
+  $('joinForm').onsubmit=e=>{e.preventDefault();const c=$('joinCode').value.trim().toUpperCase();if(c.length>=4){location.href=location.pathname+'?r='+encodeURIComponent(c)}};
+}
+}
+</script>
+</body>
+</html>
