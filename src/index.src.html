@@ -233,7 +233,7 @@ dialog label{font-weight:700}
 
 <dialog id="dlg">
   <h2>Jautājumi un iestatījumi</h2>
-  <p style="margin:0 0 8px">Katrs jautājums ir atsevišķs bloks, starp blokiem tukša rinda. Pirmā rinda ir jautājums, nākamās 2–4 rindas ir atbildes. Pareizo atbildi atzīmē ar zvaigznīti <b>*</b> sākumā.</p>
+  <p style="margin:0 0 8px">Katrs jautājums ir atsevišķs bloks, starp blokiem tukša rinda. Pirmā rinda ir jautājums, nākamās 2–4 rindas ir atbildes. Pareizo atbildi atzīmē ar zvaigznīti <b>*</b> sākumā. Jautājumi pēc rindas <b>### NOSLĒGUMS ###</b> vienmēr būs beigās šādā secībā (to atbildes gan tiek jauktas).</p>
   <textarea id="qEdit" spellcheck="false" aria-label="Jautājumu teksts"></textarea>
   <div class="set">
     <div><label for="sDur">Laiks vienam jautājumam</label>
@@ -363,7 +363,33 @@ Cik reizes lielāka izauga Grinča sirds stāsta beigās?
 *Trīs reizes
 Divas reizes
 Desmit reizes
-Neizauga, tā sasala`;
+Neizauga, tā sasala
+
+### NOSLĒGUMS ###
+
+Kā Ķīpsalu dēvēja līdz 17. gadsimta otrajai pusei?
+Zvejnieksala
+*Žagarsala
+Kaķsala
+Smilšsala
+
+Pateicoties kam, Teika ieguva savu nosaukumu?
+Restorānam
+Literāram darbam
+*Kinoteātrim
+Saldumu fabrikai
+
+Kā līdz 1929. gadam sauca dzelzceļa staciju „Imanta”?
+Anniņmuiža
+Zasulauks
+Damme
+*Solitude
+
+Kurā gadā Āgenskalna tirgus sāka darboties savā tagadējā atrašanās vietā?
+1850. gadā
+1920. gadā
+*1898. gadā
+1935. gadā`;
 const COLORS=['#d7263d','#2b6cc4','#c98a00','#2e9e5b'];
 const SHAPES=[
  '<svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,4 37,35 3,35" fill="#fff"/></svg>',
@@ -387,14 +413,16 @@ function setStatus(ok,txt){statusEl.classList.remove('hidden');statusEl.classNam
 
 function parseQuestions(txt){
   const blocks=txt.replace(/\r/g,'').split(/\n\s*\n/).map(b=>b.split('\n').map(l=>l.trim()).filter(Boolean)).filter(b=>b.length);
-  const out=[],errs=[];
-  blocks.forEach((b,i)=>{
+  const out=[],errs=[];let fix=false,n=0;
+  blocks.forEach(b=>{
+    if(b.length===1&&/^#{3}/.test(b[0])){fix=true;return}
+    const i=n++;
     const q=b[0],opts=b.slice(1);
     const c=opts.findIndex(o=>o.startsWith('*'));
     const marks=opts.filter(o=>o.startsWith('*')).length;
     if(opts.length<2||opts.length>4)errs.push(`${i+1}. jautājumam jābūt 2–4 atbildēm (ir ${opts.length}).`);
     else if(marks!==1)errs.push(`${i+1}. jautājumam ar * jāatzīmē tieši viena pareizā atbilde.`);
-    else out.push({q,o:opts.map(o=>o.replace(/^\*\s*/,'')),c});
+    else out.push({q,o:opts.map(o=>o.replace(/^\*\s*/,'')),c,fix});
   });
   if(!out.length&&!errs.length)errs.push('Nav neviena jautājuma.');
   return {qs:out,errs};
@@ -565,7 +593,8 @@ function startHost(resume){
     if(cfg.v!==2){cfg={...cfg,shuf:true,qshuf:true,v:2};store.set('zvq-cfg',cfg)}
     let txt=store.get('zvq-qtext',DEFAULT_Q);
     const OLDQ='Kura Mērailas Kerijas dziesma kļuvusi par Ziemassvētku himnu?\n*All I Want for Christmas Is You\nLast Christmas\nJingle Bell Rock\nFeliz Navidad';
-    if(txt.includes(OLDQ)){txt=txt.replace(OLDQ,DEFAULT_Q.split('\n\n').pop());store.set('zvq-qtext',txt)}
+    if(txt.includes(OLDQ)){txt=txt.replace(OLDQ,'Cik reizes lielāka izauga Grinča sirds stāsta beigās?\n*Trīs reizes\nDivas reizes\nDesmit reizes\nNeizauga, tā sasala');store.set('zvq-qtext',txt)}
+    if(!txt.includes('Ķīpsalu')){txt=txt.trimEnd()+'\n\n'+DEFAULT_Q.slice(DEFAULT_Q.indexOf('### NOSLĒGUMS ###'));store.set('zvq-qtext',txt)}
     S={room:rid(5),b:null,players:{},qs:[],qi:-1,phase:'lobby',answers:{},qStart:0,dur:cfg.dur,cfg,txt,prevRank:{}};
   }
   let cl=null,timerInt=null,lastTick=-1;preloadAudio();
@@ -606,7 +635,8 @@ function startHost(resume){
   function begin(){
     S.prevRank={};S.qi=-1;for(const p of Object.values(S.players)){p.score=0;p.streak=0}
     const {qs}=parseQuestions(S.txt);
-    S.qs=(S.cfg.qshuf?shuffle(qs):qs).map(q=>{if(!S.cfg.shuf)return q;const idx=shuffle(q.o.map((_,i)=>i));return {q:q.q,o:idx.map(i=>q.o[i]),c:idx.indexOf(q.c)}});
+    const free=qs.filter(q=>!q.fix),fixed=qs.filter(q=>q.fix);
+    S.qs=[...(S.cfg.qshuf?shuffle(free):free),...fixed].map(q=>{if(!S.cfg.shuf)return q;const idx=shuffle(q.o.map((_,i)=>i));return {q:q.q,o:idx.map(i=>q.o[i]),c:idx.indexOf(q.c)}});
     S.dur=S.cfg.dur;sfx.start();next();
   }
   function next(){
