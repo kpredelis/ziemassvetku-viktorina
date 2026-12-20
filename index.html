@@ -245,7 +245,7 @@ dialog label{font-weight:700}
     <div><label for="sAward">Apbalvošanas dziesma (fails no šī datora)</label>
       <input type="file" id="sAward" accept="audio/*,.mp3,.m4a,.wav,.ogg">
       <div class="row" style="margin-top:6px"><span id="sAwardName" class="grow"></span><button class="ghost" type="button" id="sAwardDel">Noņemt</button></div></div>
-    <div><label for="sAwardAt">Sākt dziesmu no sekundes</label><input type="number" id="sAwardAt" min="0" step="1" value="55"></div>
+    <div><label for="sAwardAt">Sākt dziesmu no sekundes</label><input type="number" id="sAwardAt" min="0" step="1" value="48"></div>
   </div>
   <p class="err" id="qErr"></p>
   <div class="row">
@@ -2885,7 +2885,7 @@ const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r
  async set(k,v){const d=await this.open();return new Promise(ok=>{const t=d.transaction('f','readwrite');v==null?t.objectStore('f').delete(k):t.objectStore('f').put(v,k);t.oncomplete=()=>ok(true);t.onerror=()=>ok(false)})}};
 let awardUrl=null,awardReady=Promise.resolve();
 async function loadAward(){try{const f=await IDB.get('award');if(awardUrl){URL.revokeObjectURL(awardUrl);awardUrl=null}
- const a=audioEl('award');if(f&&f.blob){awardUrl=URL.createObjectURL(f.blob);a.src=awardUrl;FILES.award.start=+(store.get('zvq-awardAt',55))||0}else{a.src=FILES.award.def;FILES.award.start=0}a.load();return f}catch{return null}}
+ const a=audioEl('award');if(f&&f.blob){awardUrl=URL.createObjectURL(f.blob);a.src=awardUrl;FILES.award.start=+(store.get('zvq-awardAt2',48))||0}else{a.src=FILES.award.def;FILES.award.start=0}a.load();return f}catch{return null}}
 const LOOPS={think:{src:'assets/kamanu-zvani.mp3',start:.5,len:5.701021,vol:.7}};const LBUF={};
 function loopBuf(n){if(!LBUF[n])LBUF[n]=fetch(LOOPS[n].src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>ac().decodeAudioData(b,ok,no)));LBUF[n].catch(()=>{});return LBUF[n]}
 function preloadAudio(){for(const n in FILES)try{audioEl(n).load()}catch{}for(const n in LOOPS)loopBuf(n)}
@@ -3075,14 +3075,14 @@ function startHost(resume){
 
   // ---------- editor ----------
   const dlg=$('dlg');
-  function openEditor(){$('qEdit').value=S.txt;$('sDur').value=S.cfg.dur;$('sShuf').checked=S.cfg.shuf;$('sQShuf').checked=S.cfg.qshuf;$('qErr').textContent='';$('sAward').value='';$('sAwardAt').value=store.get('zvq-awardAt',55);showAward();dlg.showModal()}
+  function openEditor(){$('qEdit').value=S.txt;$('sDur').value=S.cfg.dur;$('sShuf').checked=S.cfg.shuf;$('sQShuf').checked=S.cfg.qshuf;$('qErr').textContent='';$('sAward').value='';$('sAwardAt').value=store.get('zvq-awardAt2',48);showAward();dlg.showModal()}
   async function showAward(){const f=await IDB.get('award').catch(()=>null);$('sAwardName').textContent=f?'Izvēlēta: '+f.name:'Tagad: Apbalvosana.mp3 (noklusējums)';$('sAwardDel').classList.toggle('hidden',!f)}
   $('sAward').onchange=async()=>{const f=$('sAward').files[0];if(!f)return;const ok=await IDB.set('award',{blob:f,name:f.name}).catch(()=>false);if(!ok){$('qErr').textContent='Neizdevās saglabāt dziesmu šajā pārlūkā.';return}await loadAward();showAward()};
   $('sAwardDel').onclick=async()=>{await IDB.set('award',null).catch(()=>{});await loadAward();showAward()};
   $('qCancel').onclick=()=>dlg.close();
   $('qReset').onclick=()=>{$('qEdit').value=DEFAULT_Q;$('qErr').textContent='Sākotnējie jautājumi ielikti. Spied „Saglabāt”.'};
   $('qSave').onclick=()=>{const txt=$('qEdit').value;const {errs}=parseQuestions(txt);if(errs.length){$('qErr').textContent=errs.slice(0,3).join(' ');return}
-    S.txt=txt;S.cfg={dur:+$('sDur').value,shuf:$('sShuf').checked,qshuf:$('sQShuf').checked,v:2};store.set('zvq-qtext',txt);store.set('zvq-cfg',S.cfg);store.set('zvq-awardAt',Math.max(0,+$('sAwardAt').value||0));awardReady=loadAward();save();dlg.close();render()};
+    S.txt=txt;S.cfg={dur:+$('sDur').value,shuf:$('sShuf').checked,qshuf:$('sQShuf').checked,v:2};store.set('zvq-qtext',txt);store.set('zvq-cfg',S.cfg);store.set('zvq-awardAt2',Math.max(0,+$('sAwardAt').value||0));awardReady=loadAward();save();dlg.close();render()};
 
   $('hSound').onclick=()=>{soundOn=!soundOn;store.set('zvq-sound',soundOn);$('hSound').textContent='Skaņa: '+(soundOn?'ieslēgta':'izslēgta');$('hSound').setAttribute('aria-pressed',soundOn);if(soundOn)tone(660,.1)};
   $('hSound').textContent='Skaņa: '+(soundOn?'ieslēgta':'izslēgta');
