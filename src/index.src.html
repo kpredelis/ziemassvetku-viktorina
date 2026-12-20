@@ -241,6 +241,12 @@ dialog label{font-weight:700}
     <label class="check"><input type="checkbox" id="sShuf"> Jaukt atbilžu secību</label>
     <label class="check"><input type="checkbox" id="sQShuf"> Jaukt jautājumu secību</label>
   </div>
+  <div class="set">
+    <div><label for="sAward">Apbalvošanas dziesma (fails no šī datora)</label>
+      <input type="file" id="sAward" accept="audio/*,.mp3,.m4a,.wav,.ogg">
+      <div class="row" style="margin-top:6px"><span id="sAwardName" class="grow"></span><button class="ghost" type="button" id="sAwardDel">Noņemt</button></div></div>
+    <div><label for="sAwardAt">Sākt dziesmu no sekundes</label><input type="number" id="sAwardAt" min="0" step="1" value="55"></div>
+  </div>
   <p class="err" id="qErr"></p>
   <div class="row">
     <button class="ghost" id="qReset">Atjaunot sākotnējos</button>
@@ -565,8 +571,14 @@ function buildSongs(){
  songs.thinkSynth={bpm:132,len:16,ev:[...th,...perc(16,.5,'jingle',.04),...perc(16,1,'kick',.18)]};
  return songs}
 let SONGS=null;
-const FILES={join:{src:'assets/pieslegsanas.mp3',loop:true,vol:.85},award:{src:'assets/apbalvosana.mp3',loop:false,vol:1}};const AEL={};
+const FILES={join:{src:'assets/pieslegsanas.mp3',loop:true,vol:.85},award:{src:'assets/apbalvosana.mp3',def:'assets/apbalvosana.mp3',loop:false,vol:1,start:0}};const AEL={};
 function audioEl(n){if(!AEL[n]){const a=new Audio(FILES[n].src);a.preload='auto';a.loop=FILES[n].loop;AEL[n]=a}return AEL[n]}
+const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open('zvq',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
+ async get(k){const d=await this.open();return new Promise(ok=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})},
+ async set(k,v){const d=await this.open();return new Promise(ok=>{const t=d.transaction('f','readwrite');v==null?t.objectStore('f').delete(k):t.objectStore('f').put(v,k);t.oncomplete=()=>ok(true);t.onerror=()=>ok(false)})}};
+let awardUrl=null,awardReady=Promise.resolve();
+async function loadAward(){try{const f=await IDB.get('award');if(awardUrl){URL.revokeObjectURL(awardUrl);awardUrl=null}
+ const a=audioEl('award');if(f&&f.blob){awardUrl=URL.createObjectURL(f.blob);a.src=awardUrl;FILES.award.start=+(store.get('zvq-awardAt',55))||0}else{a.src=FILES.award.def;FILES.award.start=0}a.load();return f}catch{return null}}
 const LOOPS={think:{src:'assets/kamanu-zvani.mp3',start:.5,len:5.701021,vol:.7}};const LBUF={};
 function loopBuf(n){if(!LBUF[n])LBUF[n]=fetch(LOOPS[n].src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>ac().decodeAudioData(b,ok,no)));LBUF[n].catch(()=>{});return LBUF[n]}
 function preloadAudio(){for(const n in FILES)try{audioEl(n).load()}catch{}for(const n in LOOPS)loopBuf(n)}
@@ -575,7 +587,7 @@ function playMusic(name,onEnd){
  if(LOOPS[name]){const L=LOOPS[name],c=ac(),g=c.createGain();MU.name=name;MU.out=g;g.gain.setValueAtTime(.0001,c.currentTime);g.connect(c.destination);
   loopBuf(name).then(buf=>{if(MU.out!==g)return;const src=c.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=L.start;src.loopEnd=L.start+L.len;src.connect(g);const t=c.currentTime+.02;src.start(t,L.start);g.gain.exponentialRampToValueAtTime(L.vol,t+.15);MU.src=src})
    .catch(()=>{if(MU.out===g){g.disconnect();MU.out=null;MU.name=null;playMusic(name+'Synth')}});return}
- if(FILES[name]){const a=audioEl(name);MU.name=name;MU.el=a;clearInterval(a._f);a.volume=FILES[name].vol;a.currentTime=0;a.onended=()=>{if(MU.el===a){MU.name=null;MU.el=null;onEnd&&onEnd()}};a.play().catch(()=>{if(MU.el===a){MU.name=null;MU.el=null}});return}
+ if(FILES[name]){const a=audioEl(name);MU.name=name;MU.el=a;clearInterval(a._f);a.volume=FILES[name].vol;const st=FILES[name].start||0;if(a.readyState>=1)a.currentTime=st;else a.addEventListener('loadedmetadata',()=>{a.currentTime=st},{once:true});a.onended=()=>{if(MU.el===a){MU.name=null;MU.el=null;onEnd&&onEnd()}};a.play().catch(()=>{if(MU.el===a){MU.name=null;MU.el=null}});return}
  try{const c=ac();SONGS=SONGS||buildSongs();const s=SONGS[name];MU.name=name;MU.ev=s.ev.slice().sort((a,b)=>a.b-b.b);MU.len=s.len;MU.spb=60/s.bpm;MU.i=0;MU.t0=c.currentTime+.1;
   MU.out=c.createGain();MU.out.gain.value=.9;MU.out.connect(c.destination);
   const tick=()=>{const now=c.currentTime;while(true){if(MU.i>=MU.ev.length){MU.i=0;MU.t0+=MU.len*MU.spb}const e=MU.ev[MU.i],t=MU.t0+e.b*MU.spb;if(t>now+.2)break;if(t>=now-.05)INS[e.ins](t,e.m,e.d*MU.spb,e.v,MU.out);MU.i++}};
@@ -602,7 +614,7 @@ function startHost(resume){
     if(!txt.includes('Ķīpsalu')){txt=txt.trimEnd()+'\n\n'+DEFAULT_Q.slice(DEFAULT_Q.indexOf('### NOSLĒGUMS ###'));store.set('zvq-qtext',txt)}
     S={room:rid(5),b:null,players:{},qs:[],qi:-1,phase:'lobby',answers:{},qStart:0,dur:cfg.dur,cfg,txt,prevRank:{}};
   }
-  let cl=null,timerInt=null,lastTick=-1;preloadAudio();
+  let cl=null,timerInt=null,lastTick=-1;preloadAudio();awardReady=loadAward();
   const save=()=>store.set('zvq-host',S);
   const joinUrl=()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('r',S.room);u.searchParams.set('b',S.b);if(params.get('broker'))u.searchParams.set('broker',params.get('broker'));return u.toString()};
   const T=s=>PREFIX+S.room+'/'+s;
@@ -748,7 +760,7 @@ function startHost(resume){
   }
   window._media=media;
   function finale(){
-    applause();playMusic('award',()=>{if(S.phase==='end')playMusic('wish')});
+    applause();awardReady.then(()=>{if(S.phase==='end')playMusic('award',()=>{if(S.phase==='end')playMusic('wish')})});
     fxStart(14000);setTimeout(()=>{if(S.phase==='end')fxStart(600000,{c:.6,s:.35,g:.06},false)},14000);
     $('finale').innerHTML=RM?'':`<div class="heads">${[0,1,2,3].map(i=>`<div class="head ${i%2?'flip':''}" style="animation-delay:${2+i*.35}s">${DEERHEAD()}</div>`).join('')}</div><div class="peek">${SANTA_PEEK}</div>`;
   }
@@ -756,11 +768,14 @@ function startHost(resume){
 
   // ---------- editor ----------
   const dlg=$('dlg');
-  function openEditor(){$('qEdit').value=S.txt;$('sDur').value=S.cfg.dur;$('sShuf').checked=S.cfg.shuf;$('sQShuf').checked=S.cfg.qshuf;$('qErr').textContent='';dlg.showModal()}
+  function openEditor(){$('qEdit').value=S.txt;$('sDur').value=S.cfg.dur;$('sShuf').checked=S.cfg.shuf;$('sQShuf').checked=S.cfg.qshuf;$('qErr').textContent='';$('sAward').value='';$('sAwardAt').value=store.get('zvq-awardAt',55);showAward();dlg.showModal()}
+  async function showAward(){const f=await IDB.get('award').catch(()=>null);$('sAwardName').textContent=f?'Izvēlēta: '+f.name:'Tagad: Apbalvosana.mp3 (noklusējums)';$('sAwardDel').classList.toggle('hidden',!f)}
+  $('sAward').onchange=async()=>{const f=$('sAward').files[0];if(!f)return;const ok=await IDB.set('award',{blob:f,name:f.name}).catch(()=>false);if(!ok){$('qErr').textContent='Neizdevās saglabāt dziesmu šajā pārlūkā.';return}await loadAward();showAward()};
+  $('sAwardDel').onclick=async()=>{await IDB.set('award',null).catch(()=>{});await loadAward();showAward()};
   $('qCancel').onclick=()=>dlg.close();
   $('qReset').onclick=()=>{$('qEdit').value=DEFAULT_Q;$('qErr').textContent='Sākotnējie jautājumi ielikti. Spied „Saglabāt”.'};
   $('qSave').onclick=()=>{const txt=$('qEdit').value;const {errs}=parseQuestions(txt);if(errs.length){$('qErr').textContent=errs.slice(0,3).join(' ');return}
-    S.txt=txt;S.cfg={dur:+$('sDur').value,shuf:$('sShuf').checked,qshuf:$('sQShuf').checked,v:2};store.set('zvq-qtext',txt);store.set('zvq-cfg',S.cfg);save();dlg.close();render()};
+    S.txt=txt;S.cfg={dur:+$('sDur').value,shuf:$('sShuf').checked,qshuf:$('sQShuf').checked,v:2};store.set('zvq-qtext',txt);store.set('zvq-cfg',S.cfg);store.set('zvq-awardAt',Math.max(0,+$('sAwardAt').value||0));awardReady=loadAward();save();dlg.close();render()};
 
   $('hSound').onclick=()=>{soundOn=!soundOn;store.set('zvq-sound',soundOn);$('hSound').textContent='Skaņa: '+(soundOn?'ieslēgta':'izslēgta');$('hSound').setAttribute('aria-pressed',soundOn);if(soundOn)tone(660,.1)};
   $('hSound').textContent='Skaņa: '+(soundOn?'ieslēgta':'izslēgta');
