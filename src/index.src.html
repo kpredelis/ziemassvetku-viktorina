@@ -571,7 +571,7 @@ function buildSongs(){
  songs.thinkSynth={bpm:132,len:16,ev:[...th,...perc(16,.5,'jingle',.04),...perc(16,1,'kick',.18)]};
  return songs}
 let SONGS=null;
-const FILES={join:{src:'assets/pieslegsanas.mp3',loop:true,vol:.85},award:{src:'assets/apbalvosana.mp3',def:'assets/apbalvosana.mp3',loop:false,vol:1,start:0}};const AEL={};
+const FILES={join:{src:'assets/pieslegsanas.mp3',loop:true,vol:.85},lobby:{src:'assets/registracija.mp3',loop:true,vol:.85},award:{src:'assets/apbalvosana-v1.mp3',def:'assets/apbalvosana-v1.mp3',loop:false,vol:1,start:0}};const AEL={};
 function audioEl(n){if(!AEL[n]){const a=new Audio(FILES[n].src);a.preload='auto';a.loop=FILES[n].loop;AEL[n]=a}return AEL[n]}
 const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open('zvq',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
  async get(k){const d=await this.open();return new Promise(ok=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})},
@@ -756,7 +756,7 @@ function startHost(resume){
     const ph=S.phase;
     if(ph==='end'){if(!finaleShown){finaleShown=true;stopMusic();finale()}}
     else{if(finaleShown){finaleShown=false;$('finale').innerHTML='';fxStop()}
-      playMusic(ph==='lobby'?'join':ph==='board'?'jingle':ph==='question'?'think':null)}
+      playMusic(ph==='lobby'?'lobby':ph==='board'?'jingle':ph==='question'?'think':null)}
   }
   window._media=media;
   function finale(){
@@ -769,7 +769,7 @@ function startHost(resume){
   // ---------- editor ----------
   const dlg=$('dlg');
   function openEditor(){$('qEdit').value=S.txt;$('sDur').value=S.cfg.dur;$('sShuf').checked=S.cfg.shuf;$('sQShuf').checked=S.cfg.qshuf;$('qErr').textContent='';$('sAward').value='';$('sAwardAt').value=store.get('zvq-awardAt2',48);showAward();dlg.showModal()}
-  async function showAward(){const f=await IDB.get('award').catch(()=>null);$('sAwardName').textContent=f?'Izvēlēta: '+f.name:'Tagad: Apbalvosana.mp3 (noklusējums)';$('sAwardDel').classList.toggle('hidden',!f)}
+  async function showAward(){const f=await IDB.get('award').catch(()=>null);$('sAwardName').textContent=f?'Izvēlēta: '+f.name:'Tagad: Apbalvosanas_v1.mp3 (noklusējums)';$('sAwardDel').classList.toggle('hidden',!f)}
   $('sAward').onchange=async()=>{const f=$('sAward').files[0];if(!f)return;const ok=await IDB.set('award',{blob:f,name:f.name}).catch(()=>false);if(!ok){$('qErr').textContent='Neizdevās saglabāt dziesmu šajā pārlūkā.';return}await loadAward();showAward()};
   $('sAwardDel').onclick=async()=>{await IDB.set('award',null).catch(()=>{});await loadAward();showAward()};
   $('qCancel').onclick=()=>dlg.close();
